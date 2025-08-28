@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Календарь погоды (русские города)</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        background: #243448;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        margin: 0;
+        padding: 20px;
+      }
+      .widget {
+        background: #75659c;
+        padding: 20px;
+        border-radius: 12px;
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
+        width: 350px;
+        max-width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+
+      .widget,
+      h3 {
+        color: white;
+      }
+      input,
+      button {
+        padding: 10px;
+        margin: 5px 0;
+        border-radius: 80px;
+        border: 5px solid #c9b7ff;
+        font-size: 14px;
+        width: 90%;
+      }
+      button {
+        background: #2b7cff;
+        color: #fff;
+        border: none;
+        cursor: pointer;
+        font-weight: 600;
+      }
+      .result {
+        margin-top: 15px;
+        text-align: center;
+      }
+      .icon {
+        width: 80px;
+        height: 80px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="widget">
+      <h3>Прогноз погоды</h3>
+      <input
+        type="text"
+        id="cityInput"
+        placeholder="Введите город (на русском)"
+      />
+      <input type="date" id="dateInput" />
+      <button id="showBtn">Показать прогноз</button>
+      <div class="result" id="result"></div>
+    </div>
+    <script>
+      const API_KEY = "e4e9c69ab45345ba94099f40891200d2"; // Замените на свой ключ OpenWeatherMap
+      const cityInput = document.getElementById("cityInput");
+      const dateInput = document.getElementById("dateInput");
+      const showBtn = document.getElementById("showBtn");
+      const result = document.getElementById("result");
+
+      // Простейший словарь русских -> английских городов
+      const cityMap = {
+        москва: "Moscow,RU",
+        "санкт-петербург": "Saint Petersburg,RU",
+        новосибирск: "Novosibirsk,RU",
+        екатеринбург: "Yekaterinburg,RU",
+        казань: "Kazan,RU",
+        "нижний новгород": "Nizhny Novgorod,RU",
+        челябинск: "Chelyabinsk,RU",
+        самара: "Samara,RU",
+        омск: "Omsk,RU",
+        "ростов-на-дону": "Rostov-on-Don,RU",
+      };
+
+      function capitalize(text) {
+        return text.charAt(0).toUpperCase() + text.slice(1);
+      }
+
+      showBtn.addEventListener("click", async () => {
+        const cityRu = cityInput.value.trim().toLowerCase();
+        const date = dateInput.value;
+        result.innerHTML = "";
+
+        if (!cityRu) {
+          result.innerHTML = "Введите город";
+          return;
+        }
+        if (!date) {
+          result.innerHTML = "Выберите дату";
+          return;
+        }
+
+        const city = cityMap[cityRu] || cityRu; // если нет в словаре, пробуем как есть
+
+        try {
+          const url = `https://api.openweathermap.org/data/2.5/forecast?q=${encodeURIComponent(
+            city
+          )}&units=metric&lang=ru&appid=${API_KEY}`;
+          const res = await fetch(url);
+          if (!res.ok) {
+            throw new Error("Город не найден");
+          }
+          const data = await res.json();
+
+          const selectedDate = new Date(date);
+          const forecast = data.list.find((item) => {
+            const itemDate = new Date(item.dt_txt);
+            return (
+              itemDate.getFullYear() === selectedDate.getFullYear() &&
+              itemDate.getMonth() === selectedDate.getMonth() &&
+              itemDate.getDate() === selectedDate.getDate()
+            );
+          });
+
+          if (!forecast) {
+            result.innerHTML = "Прогноз на этот день недоступен";
+            return;
+          }
+
+          const temp = Math.round(forecast.main.temp);
+          const desc = capitalize(forecast.weather[0].description);
+          const humidity = forecast.main.humidity;
+          const wind = forecast.wind.speed;
+          const icon = `https://openweathermap.org/img/wn/${forecast.weather[0].icon}@2x.png`;
+
+          result.innerHTML = `
+      <h4>${cityInput.value}</h4>
+      <img class="icon" src="${icon}" alt="${desc}"><br>
+      <strong>${desc}</strong><br>
+      Температура: ${temp}°C<br>
+      Влажность: ${humidity}%<br>
+      Ветер: ${wind} м/с
+    `;
+        } catch (err) {
+          result.innerHTML = "Ошибка: " + err.message;
+        }
+      });
+    </script>
+  </body>
+</html>
